@@ -62,6 +62,7 @@ permission listed here is one the user has to approve, so ask for the minimum.
 | --- | --- |
 | `src/useHavenApp.ts` | The entire Haven integration: connect, launch context, databases, theme |
 | `src/App.vue` | Welcome screen — replace this with the actual app |
+| `src/agentTools.ts` | Example tools for AI agents (WebMCP), registered in `useHavenApp.ts`; see AGENTS.md, *Tools for AI agents* |
 | `public/haven-app.json` | The install contract Haven reads from the deployed origin, plus the `listing` shown on the landing page and in Haven's setup wizard |
 | `public/appicon.png` | The app icon (512×512, placeholder); `listing.icon` points to it |
 | `public/listing/` | Store screenshots and the link preview image `share.png` |

@@ -107,6 +107,41 @@ from `src/useHavenApp.ts`) — do not hardcode `main`.
     Contacts do) so no write site forgets it. Details: best practices §6.6, §7.6 and
     §7.7.
 
+## Tools for AI agents
+
+Users ask an assistant ("which orders are still open?", "add Ada to the guest list")
+instead of clicking through the app. Haven lets an app offer **tools** for that
+(WebMCP): `src/agentTools.ts` declares them, `src/useHavenApp.ts` registers them with
+`session.agent.registerTools()` after connecting, and Haven exposes them under the
+app's prefix (`myapp_documents_list`) once the user allows agent access for the app.
+
+The two tools there (`get_context`, `documents_list`) are an example. When you build a
+feature, give it a tool too, and replace the example list with tools that speak the
+app's language (`orders_list` with a `status` filter rather than raw documents).
+
+- Keep the factory free of Vue and the bridge; take what it needs as small `deps`
+  and test every tool by calling `execute` (`src/agentTools.test.ts`).
+- Names: lower case and underscores, no prefix. Descriptions are written for a model:
+  what the tool does, where ids come from, what it returns. Results are JSON in plain
+  words, not storage fields or codes.
+- Throw `MindooDBAppAgentToolError` with a code (`INVALID_INPUT`, `NOT_FOUND`,
+  `INVALID_STATE`, `NOT_ALLOWED`) and, where it helps, what the agent should do next.
+  Agents fill optional fields with `""`, `0` or `[]`: treat those as "not set".
+- Annotate: `readOnlyHint` for reads, `consequentialHint` for writes the user should
+  confirm (Haven asks first), `untrustedContentHint` when results hold text people
+  wrote. Writes go through the same capability checks as the UI.
+- Keep `session.agent.setContext()` current with what the user sees (open record,
+  selection), so "this one" resolves.
+- Once the tools are real, describe them in `public/haven-app.json`: `agentToolPrefix`
+  and an `agent` block (summary, capabilities naming the tools, examples, limits in
+  all eight languages, guide `public/agent/agent.en.md`). Agents read it before the
+  app runs. Test it with `checkAgentManifest` from `mindoodb-app-sdk/testing`.
+
+Try a tool in the test host (`pnpm dev`, then `/__haven-test/`):
+`await __havenTestHost.agent.call("documents_list", {})`. Full examples:
+mindoodb-app-example (`src/features/agent/`, with undo) and mindoodb-app-weather
+(`src/features/agent/`, an app without a database).
+
 ## Accessibility
 
 Haven announces the frame by the app's label, puts it where its tile is for VoiceOver

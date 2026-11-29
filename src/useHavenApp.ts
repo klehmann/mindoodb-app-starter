@@ -12,6 +12,10 @@
  * 4. `session.onThemeChange(...)` — the host pushes light/dark changes; returns an
  *    unsubscribe function.
  *
+ * Optional, but every app should have it: `session.agent.registerTools(...)` offers
+ * the app's tools to AI agents (see `agentTools.ts`). Hosts without agent support
+ * have no `session.agent`.
+ *
  * What this app may do with a database is decided by Haven, not by this code. The
  * granted capabilities arrive on `launchContext.databases[].capabilities`, and the UI
  * should read them rather than assume (see `canWrite` below). Asking for more than
@@ -27,6 +31,8 @@ import {
 } from "mindoodb-app-sdk";
 
 import appDefinition from "../public/haven-app.json";
+
+import { createAgentTools } from "@/agentTools";
 
 /**
  * The logical database id declared in `haven-app.json`. The generated-app builder
@@ -64,6 +70,22 @@ export function useHavenApp() {
     () => mainDatabaseInfo.value?.capabilities.includes("create") === true,
   );
 
+  /** What agents see in `get_context` and Haven's `haven_get_context`. Small and semantic. */
+  const agentContext = computed(() => ({
+    user: userName.value,
+    databases: databaseInfos.value.map((info) => ({
+      databaseId: info.id,
+      title: info.title,
+      capabilities: info.capabilities,
+    })),
+    canWrite: canWrite.value,
+  }));
+
+  const agentTools = createAgentTools({
+    database: () => database.value,
+    context: () => agentContext.value,
+  });
+
   /** Screen readers pick their voice from `lang`; follow Haven's UI language. */
   function applyLocale(locale: string) {
     if (locale) {
@@ -96,6 +118,16 @@ export function useHavenApp() {
       // the mapping in haven-app.json actually resolved.
       if (mainDatabaseInfo.value) {
         database.value = await nextSession.openDatabase(MAIN_DATABASE_ID);
+      }
+
+      // Haven answers `enabled: false` while the user has agent access off for this app;
+      // the tools are kept and offered as soon as it is switched on. A failure here must
+      // not break the app, so it is only logged.
+      if (nextSession.agent) {
+        nextSession.agent
+          .registerTools(agentTools)
+          .then(() => nextSession.agent?.setContext(agentContext.value))
+          .catch((agentError: unknown) => console.warn("Could not offer agent tools.", agentError));
       }
     } catch (connectError) {
       error.value = readErrorMessage(

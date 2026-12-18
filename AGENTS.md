@@ -294,6 +294,23 @@ Haven lets an app offer its operations to AI agents. Do this when `TASK.md` asks
   user: mark it `consequentialHint`, or let the tool fill the form and ask the user to
   press the button.
 
+## When the task asks for approvals, sign-offs or releasing a version
+
+"Approve this text", "release for publication", "sign off the offer": the approval must
+name the exact state the person saw, or an edit made offline in parallel can sync in
+afterwards and look approved. Follow best practices §8.6 ("Approve an exact state of a
+document") and the SDK README section "Pinning a state: versions and approvals":
+
+- Store the approval in a separate document (your own field names), encrypted with the
+  approved document's key, holding the `version` of the document object the user had on
+  screen (`captureDocumentVersion(shownDocument)`), never a fresh read on click.
+- Check with `documents.compareVersions` (`equal` still valid, `before` changed since,
+  `unknown` not synced yet) and show what changed with `documents.changesSince`
+  (`concurrent: true` marks parallel edits merged in later).
+- Publish or export `documents.getAtVersion(approvedVersion)`, not the live document.
+  Deadlines go by `receivedAt` (witness time), not the author's clock.
+- Needs the `history` capability. Do not store `heads` or revision ids for this.
+
 ## When the task asks to edit Word, Excel or PowerPoint documents
 
 Do not build an editor: embed TeamEdit, TeamGrid or TeamSlides as components and store
